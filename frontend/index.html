@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omoka na Agri - Smart Farming Starts Here</title>
+    <link rel="stylesheet" href="css/design-system.css">
+</head>
+
+<body>
+
+    <!-- Screen 1: Landing / Hero -->
+    <div id="landing-screen" class="screen">
+        <!-- Navigation -->
+        <nav
+            style="background: var(--cream); padding: 1.5rem 0; box-shadow: var(--shadow-sm); position: sticky; top: 0; z-index: 100;">
+            <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size:2rem;">🌾</span>
+                    <span style="font-family: var(--font-heading); font-size: 1.5rem; color: var(--soil);">
+                        Omoka na Agri
+                    </span>
+                </div>
+                <div style="font-family: var(--font-body); color: var(--text-muted); font-weight: 500;">
+                    Smart Farming Starts Here
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <div
+            style="flex: 1; display: flex; align-items: center; padding: 4rem 0; position: relative; overflow: hidden;">
+            <!-- Decorative background elements -->
+            <div
+                style="position: absolute; top: -10%; right: -5%; width: 40%; height: 60%; background: radial-gradient(circle, rgba(200,135,42,0.1) 0%, transparent 70%); border-radius: 50%; pointer-events: none;">
+            </div>
+            <div
+                style="position: absolute; bottom: -10%; left: -5%; width: 35%; height: 50%; background: radial-gradient(circle, rgba(44,110,63,0.1) 0%, transparent 70%); border-radius: 50%; pointer-events: none;">
+            </div>
+
+            <div class="container" style="position: relative; z-index: 1;">
+                <div style="max-width: 800px; margin: 0 auto; text-align: center;">
+
+                    <!-- Main Headline -->
+                    <h1 class="fade-in-up" style="margin-bottom: 1.5rem; animation-delay: 0.1s;">
+                        Don't Guess. <br>
+                        <span style="color: var(--harvest);">Farm Smart.</span>
+                    </h1>
+
+                    <!-- Sub-headline -->
+                    <p class="fade-in-up"
+                        style="font-size: 1.25rem; color: var(--text-muted); margin-bottom: 3rem; line-height: 1.8; animation-delay: 0.2s;">
+                        Get a free, data-backed feasibility report before you spend a single shilling. Our AI agronomist
+                        analyzes your budget, land, and location to tell you exactly what to grow — and whether it'll
+                        actually make money.
+                    </p>
+
+                    <!-- Trust Signals -->
+                    <div class="fade-in-up"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; margin-bottom: 3rem; animation-delay: 0.3s;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🧠</div>
+                            <div style="font-weight: 600; margin-bottom: 0.25rem;">AI-Powered Analysis</div>
+                            <div style="font-size: 0.875rem; color: var(--text-muted);">Claude 3.5 Sonnet agronomist
+                            </div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📍</div>
+                            <div style="font-weight: 600; margin-bottom: 0.25rem;">Kenya-Specific Data</div>
+                            <div style="font-size: 0.875rem; color: var(--text-muted);">Real-time county weather
+                                included</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">✅</div>
+                            <div style="font-weight: 600; margin-bottom: 0.25rem;">Risk-First Thinking</div>
+                            <div style="font-size: 0.875rem; color: var(--text-muted);">Designed to protect first-time
+                                farmers</div>
+                        </div>
+                    </div>
+
+                    <!-- CTA Button -->
+                    <button id="start-btn" class="btn btn-primary fade-in-up"
+                        style="font-size: 1.25rem; padding: 1.25rem 3rem; animation-delay: 0.4s;">
+                        Get My Free Report →
+                    </button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen 2: Multi-Step Form -->
+    <div id="form-screen" class="screen hidden">
+        <div style="padding: 3rem 0; min-height: 100vh;">
+            <div class="container">
+                <div style="max-width: 640px; margin: 0 auto;">
+
+                    <!-- Form Card -->
+                    <div class="card">
+                        <!-- Progress Bar -->
+                        <div id="progress-bar" class="progress-bar">
+                            <!-- Steps will be injected here -->
+                        </div>
+
+                        <!-- Form Container -->
+                        <form id="assessment-form">
+                            <!-- Form steps will be injected here -->
+                            <div id="form-steps-container"></div>
+
+                            <!-- Navigation Buttons -->
+                            <div style="display: flex; justify-content: space-between; margin-top: 2rem; gap: 1rem;">
+                                <button type="button" id="back-btn" class="btn btn-secondary"
+                                    style="visibility: hidden;">
+                                    ← Back
+                                </button>
+                                <button type="button" id="next-btn" class="btn btn-primary">
+                                    Next →
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen 3: Submission / Loading / Confirmation -->
+    <div id="submission-screen" class="screen hidden">
+        <div style="display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem;">
+            <div class="container">
+                <div style="max-width: 600px; margin: 0 auto;">
+
+                    <!-- Loading State -->
+                    <div id="loading-state" class="card text-center">
+                        <div class="spinner" style="margin: 0 auto 2rem;"></div>
+                        <h2 style="margin-bottom: 1rem;">Analyzing Your Farm Profile...</h2>
+                        <p style="color: var(--text-muted); margin-bottom: 2rem;">This usually takes 30–60 seconds.
+                            Don't close this tab.</p>
+
+                        <div id="loading-steps" style="text-align: left; max-width: 400px; margin: 0 auto;">
+                            <!-- Loading steps will be injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Success State -->
+                    <div id="success-state" class="card text-center" style="display: none;">
+                        <!-- Leaf Checkmark SVG -->
+                        <svg width="80" height="80" viewBox="0 0 80 80" style="margin: 0 auto 2rem;">
+                            <circle cx="40" cy="40" r="36" fill="var(--leaf)" opacity="0.2" />
+                            <path d="M25 40 L35 50 L55 30" stroke="var(--leaf)" stroke-width="4" fill="none"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+
+                        <h2 style="margin-bottom: 1rem;">Your Report Is On Its Way!</h2>
+                        <p style="margin-bottom: 2rem;">
+                            We've sent a detailed feasibility report to <strong id="user-email"></strong>.
+                            Check your inbox (and spam folder) within the next 2 minutes.
+                        </p>
+
+                        <div
+                            style="background: var(--sky); padding: 2rem; border-radius: var(--radius-md); margin-bottom: 2rem; text-align: left;">
+                            <h3 style="font-size: 1.25rem; margin-bottom: 1.5rem;">What Happens Next:</h3>
+                            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                                <div style="display: flex; gap: 1rem;">
+                                    <div style="font-size: 1.5rem;">📧</div>
+                                    <div>
+                                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Check your email</div>
+                                        <div style="font-size: 0.9rem; color: var(--text-muted);">Your report includes a
+                                            viability score, budget breakdown, and risk mitigation plan</div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 1rem;">
+                                    <div style="font-size: 1.5rem;">📞</div>
+                                    <div>
+                                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Book a free call</div>
+                                        <div style="font-size: 0.9rem; color: var(--text-muted);">Our agronomists can
+                                            walk you through your results</div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 1rem;">
+                                    <div style="font-size: 1.5rem;">🌱</div>
+                                    <div>
+                                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Start small</div>
+                                        <div style="font-size: 0.9rem; color: var(--text-muted);">Whatever your score,
+                                            we'll guide you to a safe first step</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <a href="#" id="reset-btn"
+                            style="color: var(--harvest); text-decoration: none; font-weight: 600;">
+                            Submit Another Assessment
+                        </a>
+
+                        <p style="margin-top: 2rem; font-size: 0.9rem; color: var(--text-muted);">
+                            Join 2,400+ Kenyan farmers who've used Omoka Agri to plan smarter.
+                        </p>
+                    </div>
+
+                    <!-- Error State -->
+                    <div id="error-state" class="card text-center" style="display: none;">
+                        <div style="font-size: 4rem; margin-bottom: 1rem;">⚠️</div>
+                        <h2 style="margin-bottom: 1rem;">Something Went Wrong</h2>
+                        <p style="color: var(--text-muted); margin-bottom: 2rem;">
+                            We couldn't process your submission. Please try again or contact us.
+                        </p>
+                        <button id="retry-btn" class="btn btn-primary">
+                            ← Try Again
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+
+</html>

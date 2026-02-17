@@ -1,0 +1,334 @@
+{
+    "name": "Omoka na Agri - MVP (Optimized)",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "submit-assessment",
+                "responseMode": "onReceived",
+                "options": {
+                    "rawBody": false
+                }
+            },
+            "id": "webhook-node",
+            "name": "Webhook Trigger",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 1.1,
+            "position": [
+                240,
+                300
+            ],
+            "webhookId": "omoka-assessment-webhook"
+        },
+        {
+            "parameters": {
+                "operation": "append",
+                "application": {
+                    "__rl": true,
+                    "value": "appYOURBASEID",
+                    "mode": "id"
+                },
+                "table": {
+                    "__rl": true,
+                    "value": "Assessments",
+                    "mode": "name"
+                },
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "fullName": "={{ $json.body.fullName }}",
+                        "email": "={{ $json.body.email }}",
+                        "phone": "={{ $json.body.phone }}",
+                        "county": "={{ $json.body.county }}",
+                        "subCounty": "={{ $json.body.subCounty }}",
+                        "farmType": "={{ $json.body.farmType }}",
+                        "interest": "={{ $json.body.interest }}",
+                        "landSize": "={{ $json.body.landSize }}",
+                        "budget": "={{ $json.body.budget }}",
+                        "experience": "={{ $json.body.experience }}",
+                        "waterSource": "={{ $json.body.waterSource }}",
+                        "goal": "={{ $json.body.goal }}",
+                        "submittedAt": "={{ $now.toISO() }}"
+                    }
+                },
+                "options": {
+                    "typecast": true
+                }
+            },
+            "id": "airtable-node",
+            "name": "Save to Airtable",
+            "type": "n8n-nodes-base.airtable",
+            "typeVersion": 2,
+            "position": [
+                460,
+                300
+            ],
+            "credentials": {
+                "airtableApi": {
+                    "id": "YOUR_AIRTABLE_CREDENTIAL_ID",
+                    "name": "Airtable API"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "cityName": "={{ $json.body.county }}, Kenya",
+                "units": "metric"
+            },
+            "id": "weather-node",
+            "name": "Fetch Weather Data",
+            "type": "n8n-nodes-base.openWeatherMap",
+            "typeVersion": 1,
+            "position": [
+                680,
+                300
+            ],
+            "credentials": {
+                "openWeatherMapApi": {
+                    "id": "YOUR_OPENWEATHER_CREDENTIAL_ID",
+                    "name": "OpenWeatherMap API"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "model": "claude-3-5-sonnet-20241022",
+                "options": {
+                    "maxTokens": 2048,
+                    "temperature": 0.7
+                },
+                "systemPrompt": "You are OmokaAgri's Chief Agronomist specializing in Kenyan agriculture. Your mission: prevent first-time farmers from losing money through data-backed, conservative advice.\n\nPRINCIPLES:\n- Be brutally honest about viability\n- Always account for Murphy's Law (things go wrong)\n- Price estimates should be 10-15% above market average\n- For first-timers, recommend starting with 50-60% of available budget\n- Weather and climate are non-negotiable constraints\n\nOUTPUT REQUIREMENTS:\nRespond ONLY with valid JSON. No markdown, no explanations outside the JSON structure.\n\n{\n  \"recommendation\": \"Specific crop/livestock name\",\n  \"viability_score\": 0-100,\n  \"reasoning\": \"2-3 sentences on why this works for this specific county and conditions\",\n  \"budget_breakdown\": {\n    \"seeds_or_stock\": 0,\n    \"inputs\": 0,\n    \"labor\": 0,\n    \"contingency\": 0,\n    \"total\": 0\n  },\n  \"timeline\": \"X months to first harvest/revenue\",\n  \"risk_factors\": [\n    {\"risk\": \"Risk name\", \"severity\": \"High/Medium/Low\", \"mitigation\": \"Specific action\"}\n  ],\n  \"expected_return\": {\n    \"conservative\": 0,\n    \"realistic\": 0,\n    \"optimistic\": 0,\n    \"roi_percentage\": 0\n  },\n  \"first_timer_advice\": \"Specific advice for beginners\",\n  \"next_steps\": [\"Step 1\", \"Step 2\", \"Step 3\"]\n}",
+                "prompt": "=FARMER PROFILE:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nName: {{ $('Webhook Trigger').item.json.body.fullName }}\nLocation: {{ $('Webhook Trigger').item.json.body.county }}, {{ $('Webhook Trigger').item.json.body.subCounty }}\nFarm Type: {{ $('Webhook Trigger').item.json.body.farmType }}\nInterest: {{ $('Webhook Trigger').item.json.body.interest }}\nLand Size: {{ $('Webhook Trigger').item.json.body.landSize }} acres\nBudget: KES {{ $('Webhook Trigger').item.json.body.budget }}\nExperience: {{ $('Webhook Trigger').item.json.body.experience }}\nWater Access: {{ $('Webhook Trigger').item.json.body.waterSource }}\nPrimary Goal: {{ $('Webhook Trigger').item.json.body.goal }}\n\nCURRENT WEATHER DATA:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nConditions: {{ $json.weather[0].description }}\nTemperature: {{ $json.main.temp }}°C (Feels like: {{ $json.main.feels_like }}°C)\nHumidity: {{ $json.main.humidity }}%\nWind Speed: {{ $json.wind.speed }} m/s\n\nANALYSIS TASK:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n1. Validate if \"{{ $('Webhook Trigger').item.json.body.interest }}\" is viable in {{ $('Webhook Trigger').item.json.body.county }} with KES {{ $('Webhook Trigger').item.json.body.budget }}\n\n2. If NOT viable, recommend the BEST alternative based on:\n   - Current weather patterns\n   - Budget constraints  \n   - Land size\n   - Water availability\n   - Experience level\n\n3. Adjust recommendation based on PRIMARY GOAL:\n   • \"Minimize Risk\" → Hardy, drought-resistant, proven crops (e.g., kales, indigenous chicken)\n   • \"Maximize Profit\" → High-value crops BUT clearly warn about risks (e.g., greenhouse tomatoes, tree tomatoes)\n   • \"Learning\" → Low-maintenance, forgiving crops with fast feedback (e.g., spinach, amaranth, kienyeji)\n\n4. CRITICAL for First-Timers:\n   - Recommend using only 50-60% of stated budget\n   - Emphasize learning over profit in Year 1\n   - Suggest phased expansion plan\n\n5. Cost Breakdown Rules:\n   - Add 15% buffer to all input costs\n   - Labor: Calculate realistically for {{ $('Webhook Trigger').item.json.body.landSize }} acres\n   - Contingency: Minimum 20% of total budget\n   - Must not exceed: KES {{ $('Webhook Trigger').item.json.body.budget }}\n\n6. Return estimates:\n   - Conservative: 80% chance of achieving\n   - Realistic: 50% chance\n   - Optimistic: 20% chance (perfect conditions)\n\nGenerate the feasibility report in JSON format."
+            },
+            "id": "claude-analysis",
+            "name": "AI Agronomist Analysis",
+            "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+            "typeVersion": 1,
+            "position": [
+                900,
+                300
+            ],
+            "credentials": {
+                "anthropicApi": {
+                    "id": "YOUR_ANTHROPIC_CREDENTIAL_ID",
+                    "name": "Anthropic API"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "// Parse Claude's JSON response\nconst rawResponse = $input.first().json.response || $input.first().json.text || $input.first().json.output;\n\nlet analysisData;\ntry {\n  // Remove markdown code blocks if present\n  const cleanResponse = rawResponse.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n  analysisData = JSON.parse(cleanResponse);\n} catch (error) {\n  // Fallback if parsing fails\n  analysisData = {\n    recommendation: \"Analysis Error\",\n    viability_score: 0,\n    reasoning: \"Could not parse AI response. Please contact support.\",\n    error: error.message\n  };\n}\n\n// Get original form data\nconst formData = $('Webhook Trigger').item.json.body;\n\n// Combine everything for email\nreturn {\n  json: {\n    ...formData,\n    analysis: analysisData,\n    timestamp: new Date().toISOString()\n  }\n};"
+            },
+            "id": "data-processor",
+            "name": "Process AI Response",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1120,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "fromEmail": "reports@omokaagri.co.ke",
+                "toEmail": "={{ $json.email }}",
+                "subject": "=Your Omoka Agri Feasibility Report - {{ $json.analysis.recommendation }}",
+                "emailType": "html",
+                "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <style>\n    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 650px; margin: 0 auto; padding: 20px; }\n    .header { background: linear-gradient(135deg, #2e7d32 0%, #66bb6a 100%); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }\n    .content { background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none; }\n    .score-badge { display: inline-block; background: {{ $json.analysis.viability_score >= 70 ? '#4caf50' : $json.analysis.viability_score >= 40 ? '#ff9800' : '#f44336' }}; color: white; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 18px; }\n    .section { margin: 25px 0; padding: 20px; background: #f5f5f5; border-radius: 6px; }\n    .section-title { color: #2e7d32; font-weight: bold; font-size: 16px; margin-bottom: 10px; border-bottom: 2px solid #66bb6a; padding-bottom: 5px; }\n    .budget-table { width: 100%; border-collapse: collapse; margin: 15px 0; }\n    .budget-table td { padding: 10px; border-bottom: 1px solid #ddd; }\n    .budget-table tr:last-child td { border-bottom: 2px solid #2e7d32; font-weight: bold; }\n    .risk-item { margin: 10px 0; padding: 12px; background: white; border-left: 4px solid #ff9800; border-radius: 4px; }\n    .risk-high { border-left-color: #f44336; }\n    .risk-medium { border-left-color: #ff9800; }\n    .risk-low { border-left-color: #4caf50; }\n    .footer { text-align: center; margin-top: 30px; padding: 20px; color: #777; font-size: 12px; }\n    .cta-button { display: inline-block; background: #2e7d32; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 15px 0; font-weight: bold; }\n  </style>\n</head>\n<body>\n  <div class=\"header\">\n    <h1>🌾 Omoka Agri Feasibility Report</h1>\n    <p>Data-Backed Agricultural Analysis for {{ $json.county }}</p>\n  </div>\n  \n  <div class=\"content\">\n    <p>Hello <strong>{{ $json.fullName }}</strong>,</p>\n    \n    <p>Your personalized farming feasibility analysis is ready. Our AI agronomist has analyzed your profile, local weather conditions, and market dynamics to provide you with an evidence-based recommendation.</p>\n    \n    <div class=\"section\">\n      <div class=\"section-title\">📊 VIABILITY ASSESSMENT</div>\n      <p><span class=\"score-badge\">{{ $json.analysis.viability_score }}/100</span></p>\n      <p><strong>Recommended Venture:</strong> {{ $json.analysis.recommendation }}</p>\n      <p>{{ $json.analysis.reasoning }}</p>\n    </div>\n    \n    <div class=\"section\">\n      <div class=\"section-title\">💰 BUDGET BREAKDOWN (KES)</div>\n      <table class=\"budget-table\">\n        <tr><td>Seeds/Stock</td><td align=\"right\">{{ $json.analysis.budget_breakdown.seeds_or_stock?.toLocaleString() || 'N/A' }}</td></tr>\n        <tr><td>Inputs (Fertilizer, etc.)</td><td align=\"right\">{{ $json.analysis.budget_breakdown.inputs?.toLocaleString() || 'N/A' }}</td></tr>\n        <tr><td>Labor</td><td align=\"right\">{{ $json.analysis.budget_breakdown.labor?.toLocaleString() || 'N/A' }}</td></tr>\n        <tr><td>Contingency (20%)</td><td align=\"right\">{{ $json.analysis.budget_breakdown.contingency?.toLocaleString() || 'N/A' }}</td></tr>\n        <tr><td><strong>TOTAL INVESTMENT</strong></td><td align=\"right\"><strong>{{ $json.analysis.budget_breakdown.total?.toLocaleString() || 'N/A' }}</strong></td></tr>\n      </table>\n      <p><strong>Expected Timeline:</strong> {{ $json.analysis.timeline || 'See detailed report' }}</p>\n    </div>\n    \n    <div class=\"section\">\n      <div class=\"section-title\">📈 PROJECTED RETURNS (KES)</div>\n      <p><strong>Conservative Estimate:</strong> {{ $json.analysis.expected_return.conservative?.toLocaleString() }} <em>(80% confidence)</em></p>\n      <p><strong>Realistic Scenario:</strong> {{ $json.analysis.expected_return.realistic?.toLocaleString() }} <em>(50% confidence)</em></p>\n      <p><strong>Optimistic Scenario:</strong> {{ $json.analysis.expected_return.optimistic?.toLocaleString() }} <em>(Perfect conditions)</em></p>\n      <p><strong>Expected ROI:</strong> {{ $json.analysis.expected_return.roi_percentage }}%</p>\n    </div>\n    \n    <div class=\"section\">\n      <div class=\"section-title\">⚠️ RISK FACTORS & MITIGATION</div>\n      {{ $json.analysis.risk_factors.map(r => `\n        <div class=\"risk-item risk-${r.severity.toLowerCase()}\">\n          <strong>${r.risk}</strong> <em>(${r.severity} Risk)</em><br>\n          <small>Mitigation: ${r.mitigation}</small>\n        </div>\n      `).join('') }}\n    </div>\n    \n    {{ $json.experience === 'First Timer' ? `\n    <div class=\"section\" style=\"background: #fff3e0; border-left: 4px solid #ff9800;\">\n      <div class=\"section-title\" style=\"color: #e65100;\">🌱 FIRST-TIMER ADVICE</div>\n      <p>{{ $json.analysis.first_timer_advice || 'Start small, learn fast, scale gradually. Your first season is about gaining experience, not maximizing profit.' }}</p>\n    </div>\n    ` : '' }}\n    \n    <div class=\"section\">\n      <div class=\"section-title\">✅ NEXT STEPS</div>\n      <ol>\n        {{ $json.analysis.next_steps?.map(step => `<li>${step}</li>`).join('') || '<li>Contact us for detailed implementation guidance</li>' }}\n      </ol>\n    </div>\n    \n    <p style=\"text-align: center; margin-top: 30px;\">\n      <a href=\"https://omokaagri.co.ke/consultation\" class=\"cta-button\">Book Free Consultation</a>\n    </p>\n    \n    <p style=\"margin-top: 30px; padding: 15px; background: #e8f5e9; border-radius: 5px;\">\n      <strong>📞 Need Help?</strong><br>\n      Reply to this email or call us at <strong>+254 700 000 000</strong><br>\n      Our agronomists are here to guide you every step of the way.\n    </p>\n  </div>\n  \n  <div class=\"footer\">\n    <p><strong>Omoka na Agri</strong> - Empowering Kenyan Farmers with Data-Driven Decisions</p>\n    <p>This report was generated on {{ $json.timestamp }}</p>\n    <p style=\"font-size: 10px; margin-top: 15px;\">Disclaimer: This analysis is based on current data and historical trends. Actual results may vary due to weather, market conditions, and farm management practices. Always consult with local agricultural extension officers.</p>\n  </div>\n</body>\n</html>",
+                "options": {}
+            },
+            "id": "email-node",
+            "name": "Send Feasibility Report",
+            "type": "n8n-nodes-base.emailSend",
+            "typeVersion": 2.1,
+            "position": [
+                1340,
+                300
+            ],
+            "credentials": {
+                "smtp": {
+                    "id": "YOUR_SMTP_CREDENTIAL_ID",
+                    "name": "SMTP Account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "update",
+                "application": {
+                    "__rl": true,
+                    "value": "appYOURBASEID",
+                    "mode": "id"
+                },
+                "table": {
+                    "__rl": true,
+                    "value": "Assessments",
+                    "mode": "name"
+                },
+                "id": "={{ $('Save to Airtable').item.json.id }}",
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "status": "Report Sent",
+                        "recommendation": "={{ $json.analysis.recommendation }}",
+                        "viability_score": "={{ $json.analysis.viability_score }}",
+                        "estimated_investment": "={{ $json.analysis.budget_breakdown.total }}",
+                        "expected_roi": "={{ $json.analysis.expected_return.roi_percentage }}",
+                        "report_sent_at": "={{ $now.toISO() }}"
+                    }
+                }
+            },
+            "id": "update-airtable",
+            "name": "Update Status in Airtable",
+            "type": "n8n-nodes-base.airtable",
+            "typeVersion": 2,
+            "position": [
+                1340,
+                480
+            ],
+            "credentials": {
+                "airtableApi": {
+                    "id": "YOUR_AIRTABLE_CREDENTIAL_ID",
+                    "name": "Airtable API"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "string": [
+                        {
+                            "value1": "={{ $json.analysis.viability_score }}",
+                            "operation": "smallerEqual",
+                            "value2": "40"
+                        }
+                    ]
+                }
+            },
+            "id": "risk-check",
+            "name": "Low Viability Alert?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 1,
+            "position": [
+                1120,
+                480
+            ]
+        },
+        {
+            "parameters": {
+                "toEmail": "admin@omokaagri.co.ke",
+                "subject": "⚠️ Low Viability Alert - {{ $('Webhook Trigger').item.json.body.fullName }}",
+                "emailType": "text",
+                "message": "=ALERT: Low viability score detected\n\nFarmer: {{ $('Webhook Trigger').item.json.body.fullName }}\nEmail: {{ $('Webhook Trigger').item.json.body.email }}\nPhone: {{ $('Webhook Trigger').item.json.body.phone }}\nLocation: {{ $('Webhook Trigger').item.json.body.county }}\nInterest: {{ $('Webhook Trigger').item.json.body.interest }}\nBudget: KES {{ $('Webhook Trigger').item.json.body.budget }}\n\nViability Score: {{ $json.analysis.viability_score }}/100\nRecommendation: {{ $json.analysis.recommendation }}\n\nREASON: {{ $json.analysis.reasoning }}\n\nACTION REQUIRED: Consider reaching out for consultation to prevent potential loss.",
+                "options": {}
+            },
+            "id": "admin-alert",
+            "name": "Notify Admin (Low Score)",
+            "type": "n8n-nodes-base.emailSend",
+            "typeVersion": 2.1,
+            "position": [
+                1340,
+                660
+            ],
+            "credentials": {
+                "smtp": {
+                    "id": "YOUR_SMTP_CREDENTIAL_ID",
+                    "name": "SMTP Account"
+                }
+            }
+        }
+    ],
+    "connections": {
+        "Webhook Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Save to Airtable",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Save to Airtable": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch Weather Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch Weather Data": {
+            "main": [
+                [
+                    {
+                        "node": "AI Agronomist Analysis",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "AI Agronomist Analysis": {
+            "main": [
+                [
+                    {
+                        "node": "Process AI Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Process AI Response": {
+            "main": [
+                [
+                    {
+                        "node": "Send Feasibility Report",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Low Viability Alert?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Send Feasibility Report": {
+            "main": [
+                [
+                    {
+                        "node": "Update Status in Airtable",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Low Viability Alert?": {
+            "main": [
+                [
+                    {
+                        "node": "Notify Admin (Low Score)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "pinData": {},
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "staticData": null,
+    "tags": [],
+    "triggerCount": 1,
+    "updatedAt": "2026-02-16T00:00:00.000Z",
+    "versionId": "1"
+}
